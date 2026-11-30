@@ -137,7 +137,7 @@ export async function onRequest(context) {
       const items = [];
       for (const it of d.items.slice(0, 50)) {
         const p = productos.find((x) => x.id === it.id && x.visible);
-        if (!p || estaAgotado(p)) continue;
+        if (!p || estaAgotado(p) || !(p.precio > 0)) continue;
         const cant = Math.min(Math.max(1, Math.round(num(it.cantidad, 1))), p.unidades);
         items.push({ id: p.id, nombre: p.nombre, marca: p.marca, variante: txt(it.variante, 40), precio: p.precio, cantidad: cant });
       }
