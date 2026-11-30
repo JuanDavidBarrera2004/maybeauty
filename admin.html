@@ -175,7 +175,7 @@ main{max-width:1180px;margin:auto;padding:1.6rem 1.2rem 5rem}
     <div class="dos"><label>Marca<input name="marca" list="marcas" placeholder="Ej: Trendy"></label><label>Categoría<select name="categoria"></select></label></div>
     <datalist id="marcas"></datalist>
     <div class="tres">
-      <label>Precio<input name="precio" required inputmode="numeric" placeholder="25000"></label>
+      <label>Precio <span class="ayuda">(vacío = a consultar)</span><input name="precio" inputmode="numeric" placeholder="25000"></label>
       <label>Precio antes <span class="ayuda">(opcional, para ofertas)</span><input name="precioAntes" inputmode="numeric"></label>
       <label>Unidades disponibles<input name="unidades" required inputmode="numeric" value="1"></label>
     </div>
@@ -248,7 +248,7 @@ function pintarProductos() {
   $("#lista").innerHTML = lista.length ? lista.map((p, i) => `
     <div class="fila" style="animation-delay:${Math.min(i, 12) * 0.03}s">
       ${p.fotos[0] ? `<img src="${esc(p.fotos[0])}" alt="">` : `<div class="ph">${esc(p.nombre.charAt(0))}</div>`}
-      <div><h4>${esc(p.nombre)}${p.destacado ? " ✦" : ""}</h4><small>${esc(p.marca || "Sin marca")} · ${esc(p.categoria || "Sin categoría")} · <b>${pesos(p.precio)}</b></small></div>
+      <div><h4>${esc(p.nombre)}${p.destacado ? " ✦" : ""}</h4><small>${esc(p.marca || "Sin marca")} · ${esc(p.categoria || "Sin categoría")} · <b>${p.precio > 0 ? pesos(p.precio) : "A consultar"}</b></small></div>
       <div class="uni" title="Unidades"><button data-u="-1" data-id="${esc(p.id)}">−</button><span>${p.unidades}</span><button data-u="1" data-id="${esc(p.id)}">+</button></div>
       <button class="est ${p.sinStock ? "no" : ""} ${!p.visible ? "oc" : ""}" data-agot="${esc(p.id)}" title="Clic para cambiar">${!p.visible ? "Oculto" : p.sinStock ? "Agotado" : "Disponible"}</button>
       <div class="acc"><button data-vis="${esc(p.id)}" title="${p.visible ? "Ocultar" : "Mostrar"}">${p.visible ? SV.ojo : SV.ojoNo}</button><button data-edit="${esc(p.id)}" title="Editar">${SV.edit}</button></div>

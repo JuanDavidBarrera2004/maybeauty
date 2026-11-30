@@ -3,6 +3,7 @@
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const consultar = (p) => !(Number(p?.precio) > 0);
 const pesos = (n) => "$" + Math.round(Number(n) || 0).toLocaleString("es-CO");
 const PAGINA = document.body.dataset.pagina;
 
@@ -33,6 +34,7 @@ async function cargarDatos() {
 const prod = (id) => DATOS.productos.find((p) => p.id === id);
 const urlProducto = (p) => "producto.html?id=" + encodeURIComponent(p.id);
 const waNumero = () => DATOS.ajustes.whatsapp || "573116095537";
+const waCotizar = (p, extra = "") => waLink(`Hola May Beauty ✨ quiero cotizar: ${p.nombre}${p.marca ? " (" + p.marca + ")" : ""}${extra}`);
 const waLink = (texto) => "https://api.whatsapp.com/send?phone=" + waNumero() + "&text=" + encodeURIComponent(texto);
 
 // ---------- Carrito ----------
@@ -49,6 +51,7 @@ function contador(saltar) {
 function agregar(id, variante = "", cantidad = 1, origen) {
   const p = prod(id);
   if (!p || p.agotado) return aviso("Este producto está agotado");
+  if (consultar(p)) return window.open(waCotizar(p), "_blank");
   const linea = carrito.find((i) => i.id === id && i.variante === variante);
   const ya = linea ? linea.cantidad : 0;
   const max = p.unidades;
@@ -201,17 +204,17 @@ async function enviarPedido() {
 // ---------- Tarjetas ----------
 function tarjeta(p, i = 0) {
   const desc = p.precioAntes > p.precio ? Math.round((1 - p.precio / p.precioAntes) * 100) : 0;
-  const pocas = !p.agotado && DATOS.ajustes.mostrarUnidades !== false && p.unidades <= 3;
+  const pocas = !p.agotado && !consultar(p) && DATOS.ajustes.mostrarUnidades !== false && p.unidades <= 3;
   return `<article class="card rev ${p.agotado ? "agotada" : ""}" style="--d:${(i % 4) * 0.08}s">
     <div class="img-caja"><a href="${urlProducto(p)}" class="img" aria-label="${esc(p.nombre)}">
       <div class="etiq">${p.agotado ? "<span>Agotado</span>" : ""}${desc ? `<span class="of">-${desc}%</span>` : ""}${pocas ? `<span class="ult">Últimas ${p.unidades}</span>` : ""}</div>
       ${p.fotos[0] ? `<img src="${esc(p.fotos[0])}" alt="${esc(p.nombre)}" loading="lazy">` : `<span class="sin-foto">${esc(p.nombre.charAt(0))}</span>`}
       ${p.fotos[1] ? `<img class="b" src="${esc(p.fotos[1])}" alt="" loading="lazy">` : ""}
     </a>
-    ${p.agotado ? "" : `<button class="rapido" data-agregar="${esc(p.id)}">${p.variantes?.length ? "Elegir tono" : "Agregar a la bolsa"}</button>`}</div>
+    ${p.agotado ? "" : consultar(p) ? `<a class="rapido" style="text-align:center" href="${waCotizar(p)}" target="_blank" rel="noopener">Cotizar por WhatsApp</a>` : `<button class="rapido" data-agregar="${esc(p.id)}">${p.variantes?.length ? "Elegir tono" : "Agregar a la bolsa"}</button>`}</div>
     <div class="info"><div class="mar">${esc(p.marca || p.categoria)}</div>
       <h3><a href="${urlProducto(p)}">${esc(p.nombre)}</a></h3>
-      <div class="precio"><b>${pesos(p.precio)}</b>${desc ? `<s>${pesos(p.precioAntes)}</s>` : ""}</div></div>
+      <div class="precio">${consultar(p) ? "<b>Precio a consultar</b>" : `<b>${pesos(p.precio)}</b>${desc ? `<s>${pesos(p.precioAntes)}</s>` : ""}`}</div></div>
   </article>`;
 }
 function activarTarjetas(c) {
@@ -293,7 +296,7 @@ function pintarProducto() {
   document.title = p.nombre + " — May Beauty";
   const desc = p.precioAntes > p.precio ? Math.round((1 - p.precio / p.precioAntes) * 100) : 0;
   const mostrar = DATOS.ajustes.mostrarUnidades !== false;
-  const stock = p.agotado ? `<span class="stock no"><i></i>Agotado</span>` : p.unidades <= 3 ? `<span class="stock poco"><i></i>${mostrar ? `¡Solo quedan ${p.unidades}!` : "Pocas unidades"}</span>` : `<span class="stock"><i></i>Disponible${mostrar ? ` · ${p.unidades} unidades` : ""}</span>`;
+  const stock = consultar(p) && !p.agotado ? `<span class="stock"><i></i>Disponible · precio según tu pedido</span>` : p.agotado ? `<span class="stock no"><i></i>Agotado</span>` : p.unidades <= 3 ? `<span class="stock poco"><i></i>${mostrar ? `¡Solo quedan ${p.unidades}!` : "Pocas unidades"}</span>` : `<span class="stock"><i></i>Disponible${mostrar ? ` · ${p.unidades} unidades` : ""}</span>`;
   if (p.variantes?.length && !p.variantes.includes(fichaVariante)) fichaVariante = "";
   const fotos = p.fotos.length ? p.fotos : [""];
   c.innerHTML = `
@@ -305,10 +308,10 @@ function pintarProducto() {
       <div class="miga"><a href="index.html">Inicio</a> / <a href="tienda.html">Catálogo</a>${p.categoria ? ` / <a href="tienda.html?cat=${encodeURIComponent(p.categoria)}">${esc(p.categoria)}</a>` : ""}</div>
       ${p.marca ? `<span class="eyebrow">${esc(p.marca)}</span>` : ""}
       <h1>${esc(p.nombre)}</h1>
-      <div class="precio"><b>${pesos(p.precio)}</b>${desc ? `<s>${pesos(p.precioAntes)}</s> <span class="chip on" style="font-size:.7rem;padding:.3em .8em">-${desc}%</span>` : ""}</div>
+      <div class="precio">${consultar(p) ? "<b>Precio a consultar</b>" : `<b>${pesos(p.precio)}</b>${desc ? `<s>${pesos(p.precioAntes)}</s> <span class="chip on" style="font-size:.7rem;padding:.3em .8em">-${desc}%</span>` : ""}`}</div>
       ${stock}
       ${p.variantes?.length ? `<div class="opcion"><label class="t">Tono / presentación ${fichaVariante ? "· <b>" + esc(fichaVariante) + "</b>" : ""}</label><div class="variantes">${p.variantes.map((v) => `<button class="chip ${v === fichaVariante ? "on" : ""}" data-var="${esc(v)}">${esc(v)}</button>`).join("")}</div></div>` : ""}
-      ${p.agotado ? `<div class="compra"><a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(`Hola May Beauty ✨ ¿cuándo vuelve a llegar "${p.nombre}"${p.marca ? " de " + p.marca : ""}?`)}">${ICO.wa} Avísame cuando llegue</a></div>` : `
+      ${!p.agotado && consultar(p) ? `<div class="compra"><a class="btn btn-wa" style="flex:1" target="_blank" rel="noopener" href="${waCotizar(p)}">${ICO.wa} Cotizar por WhatsApp</a></div><p style="color:var(--suave);font-size:.9rem;margin:-.6rem 0 1.6rem">Cuéntanos tu presupuesto y lo armamos a tu gusto.</p>` : p.agotado ? `<div class="compra"><a class="btn btn-wa" target="_blank" rel="noopener" href="${waLink(`Hola May Beauty ✨ ¿cuándo vuelve a llegar "${p.nombre}"${p.marca ? " de " + p.marca : ""}?`)}">${ICO.wa} Avísame cuando llegue</a></div>` : `
       <div class="compra">
         <div class="cantidad"><button id="cMenos" aria-label="Menos">−</button><span id="cNum">${fichaCant}</span><button id="cMas" aria-label="Más">+</button></div>
         <button class="btn btn-osc" id="agregarFicha" style="flex:1">Agregar a la bolsa</button>
@@ -323,7 +326,7 @@ function pintarProducto() {
   g.onmousemove = (e) => { const r = g.getBoundingClientRect(); const img = $("img", g); if (img) img.style.transformOrigin = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`; };
   g.onmouseleave = () => g.classList.remove("zoom");
   $$("[data-var]", c).forEach((b) => (b.onclick = () => { fichaVariante = b.dataset.var; pintarProducto(); revelar(c, true); }));
-  if (!p.agotado) {
+  if (!p.agotado && !consultar(p)) {
     $("#cMas").onclick = () => { if (fichaCant < p.unidades) fichaCant++; else aviso("No hay más unidades disponibles"); $("#cNum").textContent = fichaCant; };
     $("#cMenos").onclick = () => { fichaCant = Math.max(1, fichaCant - 1); $("#cNum").textContent = fichaCant; };
     const falta = () => { if (p.variantes?.length && !fichaVariante) { aviso("Elige un tono o presentación"); $(".variantes").animate([{ transform: "translateX(0)" }, { transform: "translateX(-8px)" }, { transform: "translateX(8px)" }, { transform: "translateX(0)" }], 350); return true; } };
